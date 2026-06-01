@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RVE Inspection Report - Draft Save + Section Skip Controls</title>
+
+<style>
+:root {
+  --blue:#003366;
+  --light-blue:#0078D4;
+  --gray:#f0f2f5;
+  --border:#c7ccd1;
+  --warning:#fff3cd;
+  --danger:#f8d7da;
+  --success:#d1e7dd;
+}
+* { box-sizing:border-box; }
+body {font-family: Arial, Helvetica, sans-serif; background:var(--gray); margin:0; color:#1f2933;}
+.toolbar {
+  position:sticky; top:0; z-index:9999; background:#ffffff; border-bottom:2px solid var(--blue);
+  padding:10px 14px; box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+.toolbar-row {max-width:960px; margin:0 auto; display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; align-items:center;}
+.toolbar button, .toolbar label.file-button {
+  padding:10px 8px; background:var(--light-blue); color:white; border:none; border-radius:6px; width:100%; cursor:pointer; text-align:center; font-size:14px;
+}
+.toolbar button.secondary {background:#495057;}
+.toolbar button.danger {background:#b02a37;}
+.toolbar input[type="file"] {display:none;}
+.status-message {max-width:960px; margin:8px auto 0; font-size:13px; color:#334155;}
+.page {width:900px;margin:20px auto;background:white;padding:25px;page-break-after:always; box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.cover-page {background:var(--blue); color:white; min-height:650px;}
+.section {background:var(--blue);color:white;padding:8px;margin-top:15px;font-weight:bold;}
+.grid {display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.photo-box {border:1px solid #999;padding:10px; background:#fafafa; min-height:320px;}
+img {width:100%;height:220px;object-fit:contain;background:white;border:1px solid #ddd;}
+button {padding:12px;background:var(--light-blue);color:white;border:none;width:100%; border-radius:5px; cursor:pointer;}
+input, select, textarea {width:100%; padding:8px; border:1px solid var(--border); border-radius:4px; margin:4px 0; font-family:inherit;}
+textarea {min-height:70px; resize:vertical;}
+.section-control {
+  border:1px solid #9fb7d5; background:#eef6ff; padding:12px; margin:10px 0 15px; border-radius:6px;
+  display:grid; grid-template-columns:220px 1fr; gap:10px; align-items:start;
+}
+.section-control label {font-weight:bold; display:block; margin-bottom:4px;}
+.section-status-note {font-size:12px; color:#475569; line-height:1.35;}
+.section-skipped-banner {display:none; padding:12px; background:var(--warning); border:1px solid #e0b341; border-radius:6px; margin:10px 0; font-weight:bold;}
+.page.section-not-applicable .section-body {display:none;}
+.page.section-not-applicable .section-skipped-banner {display:block;}
+.summary-table {width:100%; border-collapse:collapse; margin-top:10px; font-size:13px;}
+.summary-table th, .summary-table td {border:1px solid var(--border); padding:8px; text-align:left; vertical-align:top;}
+.summary-table th {background:#e9ecef;}
+.badge {display:inline-block; padding:3px 8px; border-radius:999px; font-size:12px; font-weight:bold;}
+.badge-applicable {background:var(--success);}
+.badge-na, .badge-skipped {background:var(--warning);}
+.badge-mandatory {background:#dde7f3;}
+.small-note {font-size:12px; color:#475569;}
+.print-only {display:none;}
+@media print {
+  body {background:white;}
+  .toolbar, .section-control, .section-skipped-banner, .no-print {display:none !important;}
+  .page {width:auto; margin:0; box-shadow:none; page-break-after:always;}
+  .page.section-not-applicable {display:none !important;}
+  .page.summary-page {display:block !important;}
+  .print-only {display:block;}
+  input, select, textarea {border:1px solid #999;}
+}
+</style>
+
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <div class="toolbar-row">
+    <button onclick="saveDraft()">Save Draft</button>
+    <button onclick="loadDraft()">Load Draft</button>
+    <button onclick="clearDraft()" class="danger">Clear Draft</button>
+    <button onclick="exportDraft()" class="secondary">Export Draft</button>
+    <label class="file-button">Import Draft<input type="file" accept=".json" onchange="importDraft(this)"></label>
+    <button onclick="printReport()">Save as PDF</button>
+  </div>
+  <div class="status-message" id="statusMessage">Draft save is local to this browser/device. Export Draft creates a backup JSON file that can be reopened later.</div>
+</div>
+
+<!-- PAGE 1 COVER -->
+<div class="page cover-page" data-page-title="Cover">
+
+<div class="section">Equipment Type</div>
+<select style="width:100%;">
+<option>PARAMAX</option>
+<option>HANSEN</option>
+<option>COMPETITOR</option>
+</select>
+
+<br><br>
+
+<select>
+<option>SMCH-AN</option><option>SMA-VE</option><option>SMA-TX</option>
+<option>SMCN</option><option>SHIB</option><option>SMME</option>
+<option>SMCO</option><option>SMAR</option>
+</select>
+
+<div style="float:right;">
+Sumitomo Drive Technologies<br>Aftermarket Group
+</div>
+
+<center><h1>INSPECTION REPORT</h1></center>
+
+<div class="grid" style="background:white;color:black;padding:10px;">
+<input placeholder="Customer">
+<input type="date">
+<input placeholder="Inspector">
+<input placeholder="Engineer">
+<input placeholder="Return Number">
+</div>
+
+</div>
+
+<!-- PAGE 2 INDEX -->
+<div class="page" data-page-title="Index">
+<div class="section">Index</div>
+<ul>
+<li>General</li>
+<li>Receiving</li>
+<li>External</li>
+<li>Gear & Shaft</li>
+<li>Bore Check (Optional)</li>
+<li>Bearings</li>
+<li>Seals</li>
+<li>Accessories (Optional)</li>
+<li>MPI (Optional)</li>
+<li>Dimensions (Optional)</li>
+<li>Coupling Dimensions (Optional)</li>
+<li>Assembly Drawing</li>
+<li>BOM</li>
+<li>Conclusion</li>
+<li>Scope</li>
+<li>Glossary</li>
+<li>Salesforce</li>
+</ul>
+</div>
+
+<!-- APPLICABILITY SUMMARY -->
+<div class="page summary-page" data-page-title="Applicability Summary">
+<div class="section">Applicability Summary</div>
+<p class="small-note">This summary supports traceability when optional sections are marked N/A or skipped. Sections marked N/A or Skipped are hidden from the printed/PDF report body.</p>
+<table class="summary-table" id="applicabilitySummaryTable">
+<thead><tr><th>Section</th><th>Status</th><th>Reason / Notes</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+
+<!-- GENERAL -->
+<div class="page" data-page-title="General">
+<div class="section">General</div>
+<div class="grid">
+<input placeholder="Customer">
+<input placeholder="Inspector">
+<input placeholder="Engineer">
+<input type="date">
+</div>
+<textarea style="width:100%;height:100px;" placeholder="Comments"></textarea>
+</div>
+
+<!-- RECEIVING -->
+<div class="page" data-page-title="Receiving" data-section-id="receiving" data-section-required="true">
+<div class="section">Receiving (MANDATORY)</div>
+<div class="section-body">
+<div class="grid">
+<script>
+for(let i=1;i<=9;i++){
+document.write(`<div class="photo-box">
+<b>Receiving Photo ${i}</b>
+<input type="file" accept="image/*" onchange="preview(this,'img${i}')">
+<img id="img${i}" alt="Receiving Photo ${i}">
+<textarea placeholder="Notes"></textarea>
+</div>`);
+}
+</script>
+</div>
+</div>
+</div>
+
+<!-- EXTERNAL -->
+<div class="page" data-page-title="External" data-section-id="external" data-section-required="false">
+<div class="section">External</div>
+<div class="section-body">
+<div class="grid">
+
+<script>
+const externalParts=[
+"Component 1","Component 2",
+"High Speed Shaft","Low Speed Shaft"
+];
+
+const extOptions=[
+"Reuse",
+"Thermal Spray Required",
+"Shaft has Collar",
+"Replace Required"
+];
+
+externalParts.forEach((e,i)=>{
+document.write(`
+<div class="photo-box">
+<b>${e}</b>
+<input type="file" accept="image/*" onchange="preview(this,'ext${i}')">
+<img id="ext${i}" alt="${e}">
+<select>
+${extOptions.map(o=>`<option>${o}</option>`).join("")}
+</select>
+<textarea placeholder="Notes"></textarea>
+</div>
+`);
+});
+</script>
+
+</div>
+</div>
+</div>
+
+<!-- GEAR & SHAFT -->
+<div class="page" data-page-title="Gear & Shaft Inspection" data-section-id="gearShaft" data-section-required="true">
+<div class="section">Gear & Shaft Inspection (MANDATORY)</div>
+<div class="section-body">
+<div class="grid">
+
+<script>
+const items=[
+"O/P Gear",
+"1st Intermediate Pinion Shaft",
+"1st Intermediate Gear",
+"2nd Intermediate Pinion",
+"2nd Intermediate Gear",
+"3rd Intermediate Pinion",
+"3rd Intermediate Gear (Bevel/Helical)",
+"I/P Pinion Shaft"
+];
+
+const failures=[
+"Micro pitting","Macro pitting","Scuffing wear",
+"Plastic deformation","Fretting corrosion",
+"Overload damage","Broken","Acceptable"
+];
+
+items.forEach((n,i)=>{
+document.write(`
+<div class="photo-box">
+<b>${n}</b>
+<input type="file" accept="image/*" onchange="preview(this,'g${i}')">
+<img id="g${i}" alt="${n}">
+<select>
+${failures.map(f=>`<option>${f}</option>`).join("")}
+</select>
+<textarea placeholder="Notes"></textarea>
+</div>
+`);
+});
+</script>
+
+</div>
+</div>
+</div>
+
+<!-- BORE CHECK -->
+<div class="page" data-page-title="Bore Check" data-section-id="boreCheck" data-section-required="false">
+<div class="section">Bore Check (OPTIONAL)</div>
+<div class="section-body">
+<p class="small-note">Use this section when the scope requires bore inspection, taper/shoulder verification, or dimensional evidence.</p>
+<div class="grid">
+<input placeholder="Component / Shaft">
+<select><option>Bore acceptable</option><option>Tapered bore</option><option>Shoulder present</option><option>Damage observed</option><option>Engineering review required</option></select>
+<input placeholder="Bore ID Measurement">
+<input placeholder="Tolerance / Spec">
+<input placeholder="Measurement Tool Used">
+<input placeholder="Verified By">
+</div>
+<div class="grid">
+<div class="photo-box">
+<b>Bore Photo 1</b>
+<input type="file" accept="image/*" onchange="preview(this,'bore1')">
+<img id="bore1" alt="Bore Photo 1">
+<textarea placeholder="Bore notes"></textarea>
+</div>
+<div class="photo-box">
+<b>Bore Photo 2</b>
+<input type="file" accept="image/*" onchange="preview(this,'bore2')">
+<img id="bore2" alt="Bore Photo 2">
+<textarea placeholder="Additional notes"></textarea>
+</div>
+</div>
+</div>
+</div>
+
+<!-- BEARINGS -->
+<div class="page" data-page-title="Bearings" data-section-id="bearings" data-section-required="false">
+<div class="section">Bearings</div>
+<div class="section-body">
+
+<script>
+const shafts=["O/P","1st","2nd","3rd","4th","I/P"];
+shafts.forEach(s=>{
+document.write(`<h3>${s} Shaft Bearings</h3>`);
+
+for(let i=1;i<=2;i++){
+document.write(`
+<div class="grid">
+<select><option>SKF</option><option>FAG</option><option>NSK</option><option>NTN</option><option>KOYO</option><option>Timken</option></select>
+<select><option>Ball</option><option>Roller</option><option>Spherical</option><option>Tapered</option></select>
+<input placeholder="OD">
+<input placeholder="ID">
+<input placeholder="Width">
+<input placeholder="Qty">
+</div><br>
+`);
+}
+});
+</script>
+</div>
+</div>
+
+<!-- SEALS -->
+<div class="page" data-page-title="Seals" data-section-id="seals" data-section-required="false">
+<div class="section">Seals</div>
+<div class="section-body">
+
+<h3>Mechanical / Standard / Gamma Seal (Photos)</h3>
+<div class="grid">
+<script>
+["Mechanical","Standard","Gamma"].forEach((s,i)=>{
+document.write(`<div class="photo-box">
+<b>${s} Seal</b>
+<input type="file" accept="image/*" onchange="preview(this,'sealimg${i}')">
+<img id="sealimg${i}" alt="${s} Seal">
+<textarea placeholder="Notes"></textarea>
+</div>`);
+});
+</script>
+</div>
+
+<h3>O/P Seal Information</h3>
+<script>
+for(let i=1;i<=3;i++){
+document.write(`
+<div class="grid">
+<input placeholder="Number">
+<input placeholder="Type">
+<input placeholder="Brand">
+<input placeholder="OD x ID x W">
+<input placeholder="Quantity">
+</div>
+`);
+}
+</script>
+
+<h3>I/P Seal Information</h3>
+<script>
+for(let i=1;i<=3;i++){
+document.write(`
+<div class="grid">
+<input placeholder="Number">
+<input placeholder="Type">
+<input placeholder="Brand">
+<input placeholder="OD x ID x W">
+<input placeholder="Quantity">
+</div>
+`);
+}
+</script>
+
+</div>
+</div>
+
+<!-- ACCESSORIES -->
+<div class="page" data-page-title="Accessories" data-section-id="accessories" data-section-required="false">
+<div class="section">Accessories (OPTIONAL)</div>
+<div class="section-body">
+<div class="grid">
+<script>
+for(let i=1;i<=6;i++){
+document.write(`<div class="photo-box"><b>Accessory Photo ${i}</b><input type="file" accept="image/*" onchange="preview(this,'a${i}')"><img id="a${i}" alt="Accessory Photo ${i}"><textarea placeholder="Notes"></textarea></div>`);
+}
+</script>
+</div>
+</div>
+</div>
+
+<!-- MPI -->
+<div class="page" data-page-title="MPI" data-section-id="mpi" data-section-required="false">
+<div class="section">MPI (OPTIONAL)</div>
+<div class="section-body">
+<div class="grid">
+<script>
+items.forEach((g,i)=>{
+document.write(`<div class="photo-box">
+<b>${g}</b>
+<input type="file" accept="image/*" onchange="preview(this,'mpi${i}')">
+<img id="mpi${i}" alt="MPI ${g}">
+<textarea placeholder="MPI notes"></textarea>
+</div>`);
+});
+</script>
+</div>
+</div>
+</div>
+
+<!-- SHAFT DIMENSIONS -->
+<div class="page" data-page-title="Shaft Dimensions" data-section-id="shaftDimensions" data-section-required="false">
+<div class="section">Shaft Dimensions (OPTIONAL)</div>
+<div class="section-body">
+<script>
+for(let i=1;i<=6;i++){
+document.write(`
+<div class="grid">
+<input placeholder="Shaft">
+<input placeholder="Diameter">
+<input placeholder="Runout">
+<input placeholder="Tolerance">
+</div><br>
+`);
+}
+</script>
+</div>
+</div>
+
+<!-- COUPLING -->
+<div class="page" data-page-title="Coupling Dimensions" data-section-id="couplingDimensions" data-section-required="false">
+<div class="section">Coupling Dimensions (OPTIONAL)</div>
+<div class="section-body">
+<script>
+for(let i=1;i<=4;i++){
+document.write(`
+<div class="grid">
+<input placeholder="Location">
+<input placeholder="OD">
+<input placeholder="ID">
+<input placeholder="Gap">
+</div><br>
+`);
+}
+</script>
+</div>
+</div>
+
+<!-- DRAWING -->
+<div class="page" data-page-title="Assembly Drawing" data-section-id="assemblyDrawing" data-section-required="false">
+<div class="section">Assembly Drawing (OPTIONAL)</div>
+<div class="section-body">
+<p class="small-note">PDF file uploads cannot be embedded into the draft preview. Add notes below or attach separately in the final work package.</p>
+<input type="file" accept=".pdf,image/*">
+<textarea placeholder="Assembly drawing notes / reference number"></textarea>
+</div>
+</div>
+
+<!-- BOM -->
+<div class="page" data-page-title="BOM" data-section-id="bom" data-section-required="false">
+<div class="section">BOM (OPTIONAL)</div>
+<div class="section-body">
+<textarea style="width:100%;height:150px;" placeholder="PGN / Salesforce / Manual"></textarea>
+</div>
+</div>
+
+<!-- CONCLUSION -->
+<div class="page" data-page-title="Conclusion">
+<div class="section">Conclusion</div>
+<textarea style="width:100%;height:120px;"></textarea>
+</div>
+
+<!-- SCOPE -->
+<div class="page" data-page-title="Scope of Repair">
+<div class="section">Scope of Repair</div>
+<textarea style="width:100%;height:120px;"></textarea>
+</div>
+
+<!-- GLOSSARY -->
+<div class="page" data-page-title="Glossary">
+<div class="section">Glossary</div>
+<p>AGMA / SKF Failure Modes</p>
+</div>
+
+<!-- SALESFORCE -->
+<div class="page" data-page-title="Salesforce / Case Link">
+<div class="section">Salesforce / Case Link</div>
+<input placeholder="Paste Salesforce Link">
+</div>
+
+<!-- EXPORT -->
+<div class="page no-print" data-page-title="Export">
+<div class="section">Export / Instructions</div>
+<p><b>Save Draft:</b> Saves text, dropdowns, skip statuses, skip reasons, and image previews locally on this computer/browser.</p>
+<p><b>Export Draft:</b> Downloads a JSON backup that can be imported later.</p>
+<p><b>Save as PDF:</b> Updates the applicability summary, hides skipped/N/A sections, and opens the browser print dialog.</p>
+<button onclick="printReport()">Save as PDF</button>
+</div>
+
+<script>
+const DRAFT_KEY = "rveInspectionDraft_v2";
+const DB_NAME = "rveInspectionImagesDB_v2";
+const STORE_NAME = "images";
+
+function setStatus(message) {
+  const el = document.getElementById("statusMessage");
+  if (el) el.textContent = message;
+}
+
+function assignSaveKeys() {
+  document.querySelectorAll("input, textarea, select").forEach((el, index) => {
+    if (!el.dataset.saveKey && el.type !== "file") {
+      const page = el.closest(".page")?.dataset.pageTitle || "page";
+      const label = el.placeholder || el.getAttribute("aria-label") || el.name || el.tagName.toLowerCase();
+      el.dataset.saveKey = `${page}_${label}_${index}`.replace(/\s+/g,"_");
+    }
+  });
+}
+
+function initSectionControls() {
+  document.querySelectorAll(".page[data-section-id]").forEach(page => {
+    const sectionId = page.dataset.sectionId;
+    const title = page.dataset.pageTitle || sectionId;
+    const required = page.dataset.sectionRequired === "true";
+    const body = page.querySelector(".section-body");
+    if (!body || page.querySelector(".section-control")) return;
+
+    if (required) {
+      const mandatory = document.createElement("div");
+      mandatory.className = "section-control";
+      mandatory.innerHTML = `
+        <div><label>Section Status</label><span class="badge badge-mandatory">Mandatory</span></div>
+        <div class="section-status-note">This section is required and cannot be skipped.</div>`;
+      page.insertBefore(mandatory, body);
+      return;
+    }
+
+    const control = document.createElement("div");
+    control.className = "section-control";
+    control.innerHTML = `
+      <div>
+        <label for="${sectionId}_status">Section Status</label>
+        <select id="${sectionId}_status" data-section-status="${sectionId}" onchange="setSectionStatus('${sectionId}', this.value)">
+          <option value="applicable">Applicable</option>
+          <option value="na">N/A - Not Required</option>
+          <option value="skipped">Skipped - Explain in Notes</option>
+        </select>
+      </div>
+      <div>
+        <label for="${sectionId}_reason">Reason if N/A or Skipped</label>
+        <textarea id="${sectionId}_reason" data-section-reason="${sectionId}" placeholder="Example: Bore check not required by scope, no bore damage observed, customer visual-only inspection, etc." oninput="updateApplicabilitySummary()"></textarea>
+        <div class="section-status-note">For quality traceability, do not skip a section without a reason.</div>
+      </div>`;
+
+    const banner = document.createElement("div");
+    banner.className = "section-skipped-banner";
+    banner.id = `${sectionId}_banner`;
+    banner.textContent = `${title} is currently marked N/A or Skipped and will be omitted from the printed report body.`;
+
+    page.insertBefore(control, body);
+    page.insertBefore(banner, body);
+  });
+}
+
+function setSectionStatus(sectionId, status) {
+  const page = document.querySelector(`.page[data-section-id="${sectionId}"]`);
+  if (!page) return;
+  const isHidden = status === "na" || status === "skipped";
+  page.classList.toggle("section-not-applicable", isHidden);
+  updateApplicabilitySummary();
+  saveDraft(false);
+}
+
+function updateApplicabilitySummary() {
+  const tbody = document.querySelector("#applicabilitySummaryTable tbody");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+  document.querySelectorAll(".page[data-section-id]").forEach(page => {
+    const sectionId = page.dataset.sectionId;
+    const title = page.dataset.pageTitle || sectionId;
+    const required = page.dataset.sectionRequired === "true";
+    const statusEl = document.querySelector(`[data-section-status="${sectionId}"]`);
+    const reasonEl = document.querySelector(`[data-section-reason="${sectionId}"]`);
+    const status = required ? "mandatory" : (statusEl?.value || "applicable");
+    const reason = required ? "Required inspection section" : (reasonEl?.value || "");
+    const label = status === "applicable" ? "Applicable" : status === "na" ? "N/A" : status === "skipped" ? "Skipped" : "Mandatory";
+    const badgeClass = status === "applicable" ? "badge-applicable" : status === "mandatory" ? "badge-mandatory" : status === "na" ? "badge-na" : "badge-skipped";
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${escapeHtml(title)}</td><td><span class="badge ${badgeClass}">${label}</span></td><td>${escapeHtml(reason)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function validateSkippedReasons() {
+  const missing = [];
+  document.querySelectorAll(".page[data-section-id][data-section-required='false']").forEach(page => {
+    const sectionId = page.dataset.sectionId;
+    const title = page.dataset.pageTitle || sectionId;
+    const status = document.querySelector(`[data-section-status="${sectionId}"]`)?.value;
+    const reason = document.querySelector(`[data-section-reason="${sectionId}"]`)?.value.trim();
+    if ((status === "na" || status === "skipped") && !reason) missing.push(title);
+  });
+  return missing;
+}
+
+function saveDraft(showAlert = true) {
+  assignSaveKeys();
+  const data = { fields:{}, sectionStatus:{}, sectionReason:{}, savedAt:new Date().toISOString() };
+
+  document.querySelectorAll("input, textarea, select").forEach(el => {
+    if (el.type !== "file") data.fields[el.dataset.saveKey] = el.value;
+  });
+  document.querySelectorAll("[data-section-status]").forEach(el => data.sectionStatus[el.dataset.sectionStatus] = el.value);
+  document.querySelectorAll("[data-section-reason]").forEach(el => data.sectionReason[el.dataset.sectionReason] = el.value);
+
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+  updateApplicabilitySummary();
+  if (showAlert) setStatus(`Draft saved locally: ${new Date().toLocaleString()}`);
+}
+
+function loadDraft(showAlert = true) {
+  assignSaveKeys();
+  const saved = localStorage.getItem(DRAFT_KEY);
+  if (!saved) {
+    if (showAlert) setStatus("No saved draft found on this browser/device.");
+    return;
+  }
+  const data = JSON.parse(saved);
+
+  document.querySelectorAll("input, textarea, select").forEach(el => {
+    if (el.type !== "file" && data.fields && Object.prototype.hasOwnProperty.call(data.fields, el.dataset.saveKey)) {
+      el.value = data.fields[el.dataset.saveKey];
+    }
+  });
+
+  if (data.sectionStatus) {
+    Object.entries(data.sectionStatus).forEach(([sectionId, status]) => {
+      const el = document.querySelector(`[data-section-status="${sectionId}"]`);
+      if (el) el.value = status;
+      setSectionStatus(sectionId, status);
+    });
+  }
+  if (data.sectionReason) {
+    Object.entries(data.sectionReason).forEach(([sectionId, reason]) => {
+      const el = document.querySelector(`[data-section-reason="${sectionId}"]`);
+      if (el) el.value = reason;
+    });
+  }
+  loadAllImages();
+  updateApplicabilitySummary();
+  if (showAlert) setStatus(`Draft loaded. Last saved: ${data.savedAt ? new Date(data.savedAt).toLocaleString() : "unknown"}`);
+}
+
+async function clearDraft() {
+  if (!confirm("Clear the locally saved draft and saved image previews on this device?")) return;
+  localStorage.removeItem(DRAFT_KEY);
+  await clearImages();
+  setStatus("Draft and saved image previews cleared from this device.");
+}
+
+async function exportDraft() {
+  saveDraft(false);
+  const data = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}");
+  data.images = await getAllImagesForExport();
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  const rma = document.querySelector('input[placeholder="Return Number"]')?.value || "inspection";
+  a.download = `RVE_Draft_${rma}_${new Date().toISOString().slice(0,10)}.json`.replace(/[^a-zA-Z0-9_.-]/g,"_");
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  setStatus("Draft exported as JSON backup.");
+}
+
+async function importDraft(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const text = await file.text();
+  const data = JSON.parse(text);
+  localStorage.setItem(DRAFT_KEY, JSON.stringify({...data, images: undefined}));
+  if (data.images) await importImages(data.images);
+  loadDraft(false);
+  setStatus("Draft imported and loaded.");
+  input.value = "";
+}
+
+function printReport() {
+  saveDraft(false);
+  updateApplicabilitySummary();
+  const missing = validateSkippedReasons();
+  if (missing.length) {
+    const proceed = confirm(`The following skipped/N/A sections are missing reasons:\n\n${missing.join("\n")}\n\nPrint anyway?`);
+    if (!proceed) return;
+  }
+  window.print();
+}
+
+function preview(input,id){
+  if (!input.files || !input.files[0]) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const img = document.getElementById(id);
+    if (img) img.src=e.target.result;
+    saveImage(id, e.target.result);
+    saveDraft(false);
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function openImageDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = event => {
+      const db = event.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, {keyPath:"id"});
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveImage(id, dataUrl) {
+  try {
+    const db = await openImageDB();
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).put({id, dataUrl});
+  } catch (err) {
+    console.warn("Image save failed", err);
+    setStatus("Text draft saved, but image preview storage failed. Try Export Draft as backup.");
+  }
+}
+
+async function loadAllImages() {
+  try {
+    const db = await openImageDB();
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const store = tx.objectStore(STORE_NAME);
+    document.querySelectorAll("img[id]").forEach(img => {
+      const req = store.get(img.id);
+      req.onsuccess = () => { if (req.result?.dataUrl) img.src = req.result.dataUrl; };
+    });
+  } catch (err) { console.warn("Image load failed", err); }
+}
+
+async function clearImages() {
+  try {
+    const db = await openImageDB();
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).clear();
+    document.querySelectorAll("img[id]").forEach(img => img.removeAttribute("src"));
+  } catch (err) { console.warn("Image clear failed", err); }
+}
+
+async function getAllImagesForExport() {
+  try {
+    const db = await openImageDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (err) { return []; }
+}
+
+async function importImages(images) {
+  const db = await openImageDB();
+  const tx = db.transaction(STORE_NAME, "readwrite");
+  const store = tx.objectStore(STORE_NAME);
+  images.forEach(img => store.put(img));
+}
+
+function escapeHtml(value) {
+  return String(value || "").replace(/[&<>'"]/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]));
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initSectionControls();
+  assignSaveKeys();
+  loadDraft(false);
+  loadAllImages();
+  updateApplicabilitySummary();
+});
+
+window.addEventListener("beforeunload", () => saveDraft(false));
+</script>
+
+</body>
+</html>
